@@ -1,0 +1,16 @@
+# ComfyUI is installed outside this repo at C:\AI\ComfyUI
+# Nothing in this folder should be large — it's scripts + workflows only.
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Editor
+.vscode/
+*.suo
+*.user
+
+# PowerShell transcripts / temp
+*.tmp
+*.log

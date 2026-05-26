@@ -1,0 +1,231 @@
+{
+  "last_node_id": 18,
+  "last_link_id": 22,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "CLIPTextEncode",
+      "pos": [220, 120],
+      "size": [500, 180],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [{"name": "clip", "type": "CLIP", "link": 2}],
+      "outputs": [{"name": "CONDITIONING", "type": "CONDITIONING", "links": [7], "slot_index": 0}],
+      "properties": {"Node name for S&R": "CLIPTextEncode"},
+      "widgets_values": ["A cinematic shot of a red fox running through a snowy forest at dawn, slow motion, ultra HD, film grain, professional lighting, shallow depth of field"]
+    },
+    {
+      "id": 2,
+      "type": "CLIPTextEncode",
+      "pos": [220, 340],
+      "size": [500, 120],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [{"name": "clip", "type": "CLIP", "link": 3}],
+      "outputs": [{"name": "CONDITIONING", "type": "CONDITIONING", "links": [8], "slot_index": 0}],
+      "properties": {"Node name for S&R": "CLIPTextEncode"},
+      "widgets_values": ["blurry, out of focus, watermark, text, worst quality, low quality, distorted limbs, duplicate, static, no motion"]
+    },
+    {
+      "id": 3,
+      "type": "CheckpointLoaderSimple",
+      "pos": [-700, 200],
+      "size": [380, 100],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "links": [1],  "slot_index": 0},
+        {"name": "CLIP",  "type": "CLIP",  "links": [],   "slot_index": 1},
+        {"name": "VAE",   "type": "VAE",   "links": [],   "slot_index": 2}
+      ],
+      "properties": {"Node name for S&R": "CheckpointLoaderSimple"},
+      "widgets_values": ["ltxv-2b-0.9.8-distilled-fp8.safetensors"]
+    },
+    {
+      "id": 4,
+      "type": "EmptyLTXVLatentVideo",
+      "pos": [220, 500],
+      "size": [360, 160],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [{"name": "LATENT", "type": "LATENT", "links": [9, 17], "slot_index": 0}],
+      "properties": {"Node name for S&R": "EmptyLTXVLatentVideo"},
+      "widgets_values": [768, 512, 97, 1]
+    },
+    {
+      "id": 5,
+      "type": "LTXVScheduler",
+      "pos": [800, 100],
+      "size": [320, 200],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [{"name": "latent", "type": "LATENT", "link": 17}],
+      "outputs": [{"name": "SIGMAS", "type": "SIGMAS", "links": [11], "slot_index": 0}],
+      "properties": {"Node name for S&R": "LTXVScheduler"},
+      "widgets_values": [20, 2.05, 0.95, true, 0.1]
+    },
+    {
+      "id": 6,
+      "type": "KSamplerSelect",
+      "pos": [800, 340],
+      "size": [280, 60],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [{"name": "SAMPLER", "type": "SAMPLER", "links": [12], "slot_index": 0}],
+      "properties": {"Node name for S&R": "KSamplerSelect"},
+      "widgets_values": ["euler"]
+    },
+    {
+      "id": 7,
+      "type": "SamplerCustomAdvanced",
+      "pos": [1160, 200],
+      "size": [380, 200],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {"name": "noise",        "type": "NOISE",   "link": 13},
+        {"name": "guider",       "type": "GUIDER",  "link": 14},
+        {"name": "sampler",      "type": "SAMPLER", "link": 12},
+        {"name": "sigmas",       "type": "SIGMAS",  "link": 11},
+        {"name": "latent_image", "type": "LATENT",  "link": 9}
+      ],
+      "outputs": [
+        {"name": "output",          "type": "LATENT", "links": [15], "slot_index": 0},
+        {"name": "denoised_output", "type": "LATENT", "links": null, "slot_index": 1}
+      ],
+      "properties": {"Node name for S&R": "SamplerCustomAdvanced"}
+    },
+    {
+      "id": 8,
+      "type": "RandomNoise",
+      "pos": [800, 440],
+      "size": [280, 80],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [{"name": "NOISE", "type": "NOISE", "links": [13], "slot_index": 0}],
+      "properties": {"Node name for S&R": "RandomNoise"},
+      "widgets_values": [42, "randomize"]
+    },
+    {
+      "id": 9,
+      "type": "CFGGuider",
+      "pos": [800, 560],
+      "size": [280, 120],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {"name": "model",    "type": "MODEL",       "link": 1},
+        {"name": "positive", "type": "CONDITIONING","link": 7},
+        {"name": "negative", "type": "CONDITIONING","link": 8}
+      ],
+      "outputs": [{"name": "GUIDER", "type": "GUIDER", "links": [14], "slot_index": 0}],
+      "properties": {"Node name for S&R": "CFGGuider"},
+      "widgets_values": [3.0]
+    },
+    {
+      "id": 10,
+      "type": "VAEDecodeTiled",
+      "pos": [1600, 200],
+      "size": [340, 120],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {"name": "samples", "type": "LATENT", "link": 15},
+        {"name": "vae",     "type": "VAE",    "link": 5}
+      ],
+      "outputs": [{"name": "IMAGE", "type": "IMAGE", "links": [16], "slot_index": 0}],
+      "properties": {"Node name for S&R": "VAEDecodeTiled"},
+      "widgets_values": [512, 512, 64, 64]
+    },
+    {
+      "id": 11,
+      "type": "VHS_VideoCombine",
+      "pos": [2000, 200],
+      "size": [400, 280],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {"name": "images", "type": "IMAGE", "link": 16},
+        {"name": "audio",  "type": "AUDIO", "link": null}
+      ],
+      "outputs": [{"name": "Filenames", "type": "VHS_FILENAMES", "links": null}],
+      "properties": {"Node name for S&R": "VHS_VideoCombine"},
+      "widgets_values": [24, 1, "mp4", "ltxv_output", "ComfyUI", true, "default", true, "", false]
+    },
+    {
+      "id": 12,
+      "type": "CLIPLoaderGGUF",
+      "pos": [-700, 60],
+      "size": [380, 80],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [{"name": "CLIP", "type": "CLIP", "links": [2, 3], "slot_index": 0}],
+      "properties": {"Node name for S&R": "CLIPLoaderGGUF"},
+      "widgets_values": ["t5-v1_1-xxl-encoder-Q8_0.gguf", "ltxv"]
+    },
+    {
+      "id": 13,
+      "type": "VAELoader",
+      "pos": [-700, 380],
+      "size": [340, 60],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [{"name": "VAE", "type": "VAE", "links": [5], "slot_index": 0}],
+      "properties": {"Node name for S&R": "VAELoader"},
+      "widgets_values": ["ltx-video-vae.safetensors"]
+    }
+  ],
+  "links": [
+    [1,   3, 0,  9, 0, "MODEL"],
+    [2,  12, 0,  1, 0, "CLIP"],
+    [3,  12, 0,  2, 0, "CLIP"],
+    [5,  13, 0, 10, 1, "VAE"],
+    [7,   1, 0,  9, 1, "CONDITIONING"],
+    [8,   2, 0,  9, 2, "CONDITIONING"],
+    [9,   4, 0,  7, 4, "LATENT"],
+    [11,  5, 0,  7, 3, "SIGMAS"],
+    [12,  6, 0,  7, 2, "SAMPLER"],
+    [13,  8, 0,  7, 0, "NOISE"],
+    [14,  9, 0,  7, 1, "GUIDER"],
+    [15,  7, 0, 10, 0, "LATENT"],
+    [16, 10, 0, 11, 0, "IMAGE"],
+    [17,  4, 0,  5, 0, "LATENT"]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {"scale": 0.6, "offset": [300, 0]},
+    "info": {
+      "name": "LTX Video 0.9.8 — T2V (RTX 4060 8GB)",
+      "description": "Text-to-video with LTX Video 0.9.8. Optimized for 8GB VRAM using fp8 + tiled VAE decode. 97 frames @ 768x512 = ~4s @ 24fps.",
+      "notes": [
+        "VRAM: ~6 GB peak with fp8_e4m3fn precision",
+        "Output: 97 frames (4s at 24fps) at 768x512",
+        "Steps: 20 is the sweet spot for LTX — more steps can hurt quality",
+        "CFG: Keep between 2.5 and 4.0 — LTX is sensitive to high CFG",
+        "Prompt: Be very descriptive. LTX follows prompts closely.",
+        "Seeds: Try a few seeds before adjusting other params"
+      ]
+    }
+  },
+  "version": 0.4
+}
